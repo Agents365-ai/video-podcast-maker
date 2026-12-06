@@ -1,29 +1,9 @@
 # Changelog
 
-## Unreleased
-
-### Fixed
-
-- **Duplicated, mistimed subtitles for any section with a number or alias.**
-  `tts.py` aligned Azure's word boundaries (which follow the spoken text,
-  e.g. `十倍`, `千问`) against the display text (`10 倍`, `Qwen`). The walk
-  never matched, dumped the remaining display text as zero-length fake
-  punctuation, then appended the real tokens, so the cue appeared twice and
-  the first copy popped in whole. Boundaries are now merged against the
-  spoken text and mapped back to the display text.
-- **Unreadable part WAVs no longer become 0 s sections.** Durations go through
-  `probe_duration()`, which raises when ffprobe cannot read a duration instead
-  of silently returning 0.0 and shifting every later section.
-
-### Added
-
-- `tests/test_lite_pipeline.py`: runs `main()` end to end with a fake Azure
-  synthesizer (spoken-text boundaries, real silent WAVs) and checks that
-  subtitles keep each section's display text exactly once, cues stay ordered
-  inside their sections, the SRT matches `cues.json`, and timing matches the
-  audio. CI installs ffmpeg again so these tests run there.
-
 ## 6.0.0 (2026-12-06)
+
+5.3.0 was never published as a GitHub release; its changes ship as part of this
+release, and the full skill they describe is removed here.
 
 ### Removed
 
@@ -46,6 +26,27 @@
 - **Tests.** `test_docs_consistency.py` (full-skill checks) is replaced by
   `tests/test_lite_docs.py` (lite links resolve, canonical sources named, no
   pointers to removed variants).
+
+### Fixed
+
+- **Duplicated, mistimed subtitles for any section with a number or alias.**
+  `tts.py` aligned Azure's word boundaries (which follow the spoken text,
+  e.g. `十倍`, `千问`) against the display text (`10 倍`, `Qwen`). The walk
+  never matched, dumped the remaining display text as zero-length fake
+  punctuation, then appended the real tokens, so the cue appeared twice and
+  the first copy popped in whole. Boundaries are now merged against the
+  spoken text and mapped back to the display text.
+- **Unreadable part WAVs no longer become 0 s sections.** Durations go through
+  `probe_duration()`, which raises when ffprobe cannot read a duration instead
+  of silently returning 0.0 and shifting every later section.
+
+### Added
+
+- `tests/test_lite_pipeline.py`: runs `main()` end to end with a fake Azure
+  synthesizer (spoken-text boundaries, real silent WAVs) and checks that
+  subtitles keep each section's display text exactly once, cues stay ordered
+  inside their sections, the SRT matches `cues.json`, and timing matches the
+  audio. CI installs ffmpeg again so these tests run there.
 
 ## 5.3.0
 
