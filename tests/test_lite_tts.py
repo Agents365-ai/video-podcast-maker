@@ -5,6 +5,7 @@ would clash with any other `tts` module on sys.path).
 """
 import importlib.util
 import os
+import re
 
 import pytest
 
@@ -155,13 +156,17 @@ def _char_boundaries(text, start=0.0, per_char=0.2):
     ]
 
 
-def test_build_cues_breaks_at_strong_punctuation():
-    # First sentence reaches >= 10 chars at 。 → break right after it.
-    boundaries = _char_boundaries("这是第一句话已经够长了。然后第二句。")
-    cues = lite_tts.build_cues(boundaries)
-    assert len(cues) == 2
-    assert cues[0][2] == "这是第一句话已经够长了"
-    assert cues[1][2] == "然后第二句"
+def test_build_cues_breaks_at_strong_punctuation_from_18_chars():
+    first = "这一句话已经写到了十八个字以上的长度。"
+    assert len(first) >= 18
+    cues = lite_tts.build_cues(_char_boundaries(first + "然后第二句。"))
+    assert [c[2] for c in cues] == [first[:-1], "然后第二句"]
+
+
+def test_build_cues_short_sentence_stays_glued_to_next():
+    # Under 18 chars, a sentence end is not a break point.
+    cues = lite_tts.build_cues(_char_boundaries("短句。然后第二句。"))
+    assert [c[2] for c in cues] == ["短句。然后第二句"]
 
 
 def test_build_cues_strips_edge_punctuation():
@@ -170,15 +175,52 @@ def test_build_cues_strips_edge_punctuation():
     assert cues[0][2] == "你好世界"
 
 
-def test_build_cues_force_break_backtracks_to_punctuation():
-    # > 40 chars, a comma mid-way, no strong punctuation until the end.
-    text = "这是一个非常非常长的分句用来撑长度，接着继续写更多的内容直到超过四十个字符才会断。"
-    assert len(text) > 40
+def test_build_cues_enumeration_comma_never_breaks():
+    # 、 joins a parallel list; only ， / 。 may end a cue.
+    text = "支持的语言有 TypeScript、Python、Go、Rust 和 Java，覆盖主流后端。"
     cues = lite_tts.build_cues(_char_boundaries(text))
-    assert len(cues) == 2
-    # Forced break backtracks to the comma rather than cutting mid-phrase
-    assert cues[0][2].endswith("撑长度")
-    assert all(len(c[2]) <= 40 for c in cues)
+    assert any("TypeScript、Python、Go、Rust" in c[2] for c in cues)
+    assert all(not c[2].endswith("、") for c in cues)
+
+
+def test_build_cues_overflow_defers_to_next_punctuation():
+    # Past 30 chars with no break yet: break at the next ， within 14 chars,
+    # not mid-clause.
+    text = "这是一个没有任何标点的很长的句子一直写下去直到超过三十个字的地方再加几个字，后面还有内容。"
+    cues = lite_tts.build_cues(_char_boundaries(text))
+    assert cues[0][2].endswith("再加几个字")
+    assert cues[1][2] == "后面还有内容"
+
+
+def test_build_cues_hard_break_when_no_punctuation_in_reach():
+    text = "一" * 60 + "。"
+    cues = lite_tts.build_cues(_char_boundaries(text))
+    assert len(cues) >= 2
+    assert "".join(c[2] for c in cues) == "一" * 60
+
+
+def test_build_cues_never_splits_an_ascii_token():
+    # The 30-char overflow lands inside the command; it must stay whole.
+    token = "ollama run glm-5.3-flash:cloud"
+    text = "在终端里输入这一条命令就可以直接启动本地模型 " + token + " 然后等待加载完成。"
+    boundaries = []
+    t = 0.0
+    for piece in re.findall(r"[A-Za-z0-9]+|.", text):
+        boundaries.append({"text": piece, "offset": t, "duration": 0.2})
+        t += 0.2
+    cues = lite_tts.build_cues(boundaries)
+    assert any("glm-5.3-flash:cloud" in c[2] for c in cues)
+
+
+def test_build_cues_ascii_punctuation_counts():
+    text = "This sentence is long enough to break here. Then the next one."
+    boundaries = []
+    t = 0.0
+    for piece in re.findall(r"[A-Za-z]+|.", text):
+        boundaries.append({"text": piece, "offset": t, "duration": 0.2})
+        t += 0.2
+    cues = lite_tts.build_cues(boundaries)
+    assert [c[2] for c in cues] == ["This sentence is long enough to break here", "Then the next one"]
 
 
 def test_build_cues_timings_span_whole_cue():
@@ -300,3 +342,45 @@ def test_load_phoneme_dict_merges_global_and_per_video(tmp_path, monkeypatch):
     assert d["命令行"] == "mìng lìng háng"
     assert d["整行"] == "zhěng háng"
     assert d["同行"] == "tóng xíng override"
+
+
+# ---------------------------------------------------------------------------
+# pre-flight lint
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,char", [
+    ("这段脚本只有 3 行代码。", "行"),
+    ("把命令行打开。", "行"),
+    ("失败就重跑一遍。", "重"),
+    ("长上下文是这次的重点。", "长"),
+])
+def test_polyphone_findings_flags_minority_shapes(text, char):
+    found = lite_tts.polyphone_findings(text, {})
+    assert [f[1] for f in found] == [char]
+
+
+def test_polyphone_findings_respects_dict_coverage():
+    assert lite_tts.polyphone_findings("把命令行打开。", {"命令行": "mìng lìng háng"}) == []
+
+
+def test_polyphone_findings_ignores_majority_readings():
+    assert lite_tts.polyphone_findings("执行任务，增长很快，重要的是运行。", {}) == []
+
+
+def test_alias_findings_shapes():
+    text = "DeepSWE 跑在 vLLM 上，模型是 Qwen4-35B-A3B，调用 file_id。4-bit 和 N-gram 不用管。"
+    found = dict(lite_tts.alias_findings(text, {}))
+    assert set(found) == {"DeepSWE", "vLLM", "Qwen4-35B-A3B", "file_id"}
+
+
+def test_alias_findings_skips_aliased_tokens():
+    assert lite_tts.alias_findings("用 DeepSWE 测。", {"DeepSWE": "Deep S W E"}) == []
+
+
+def test_diff_timing_marks_moved_sections():
+    old = {"sections": [{"name": "hero", "duration": 10.0}, {"name": "gone", "duration": 3.0}]}
+    new = {"sections": [{"name": "hero", "duration": 10.5}, {"name": "fresh", "duration": 4.0}]}
+    lines = lite_tts.diff_timing(old, new)
+    assert any(line.startswith("  ⚠ hero") and "+0.50s" in line for line in lines)
+    assert any("fresh: new section" in line for line in lines)
+    assert any("gone: removed" in line for line in lines)

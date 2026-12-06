@@ -13,10 +13,22 @@ it first; add missing ones as **whole-word** entries (never single characters)
 to `videos/{name}/phonemes.json`. `tts.py` turns them into SSML `<phoneme>`
 tags automatically — don't wait for the preview listen to catch a misreading.
 
-`tts.py` runs a polyphone pre-flight on every invocation; `--check` makes it
-lint-only (no synthesis): it flags minority-reading shapes (计数+行 háng,
-重做/重灌… chóng, 长会话/长上下文 cháng, …) that no phoneme-dict entry covers —
-fix the dict before synthesizing, don't discover misreadings at the preview
+`tts.py` runs a pre-flight on every invocation and prints one `⚠` line per gap;
+synthesis then continues. `--check` stops after the pre-flight (no synthesis,
+no output files) and exits 1 when it found any gap, 0 when clean. It reports:
+
+- **Polyphones in their minority reading** that no whole-word dict entry
+  covers: number/几/多/单/每/第N + 行, 命令行/代码行/行数/行号/行业 (háng);
+  重做/重写/重跑/重装/重灌/重试/重来/重新生成… (chóng); 长会话/长上下文/
+  长文本/长视频/长任务/长序列… (cháng). The shapes live in
+  `POLYPHONE_SHAPES` in `tts.py`; extend it when a new shape misreads.
+- **Latin tokens that need an alias**: code identifiers with `_`
+  (`file_id`), hyphenated model ids with 3+ parts or a letter-digit part
+  (`Qwen4-35B-A3B`, `deepseek-v4-flash`), and camelCase acronyms
+  (`DeepSWE`, `vLLM`). Plain joins such as `4-bit` or `N-gram` are not
+  reported.
+
+Fix the dicts before synthesizing; don't discover misreadings at the preview
 listen.
 
 ## Known misreading shapes (auto-fixed by the spoken layer)
