@@ -11,6 +11,10 @@ An agent skill that turns a topic into a narrated explainer video: **script → 
 
 ## ✨ What it does
 
+<p align="center">
+  <img src="images/pipeline.png" width="560" alt="video-podcast-maker-lite pipeline: topic, project discovery, script with a user review gate, pronunciation pre-flight, Azure TTS producing wav, srt, timing.json and cues.json, visual composition, still audit, Studio review gate, render, delivery">
+</p>
+
 1. **Script**: a sectioned `podcast.txt` (`[SECTION:name]` markers) written to spoken-Chinese style rules, then a mandatory review gate before any audio is made.
 2. **TTS**: `scripts/tts.py` synthesizes each section with Azure, concatenates them, and writes `podcast_audio.wav`, a punctuation-anchored `podcast_audio.srt`, `timing.json` and `cues.json`. A pronunciation layer turns digits, versions and acronyms into spoken Chinese while subtitles keep the display text.
 3. **Visuals**: one Remotion component per video, timed from `timing.json` (audio is the master clock) with entrances anchored to `cues.json`.
@@ -48,6 +52,7 @@ skills/video-podcast-maker-lite/
 │   ├── subtitles.md         # SRT packing contract, cues.json
 │   └── bgm.md               # optional background music
 └── scripts/tts.py           # Azure SSML TTS
+images/                      # pipeline diagram (.drawio source + PNG with embedded XML)
 tests/                       # pytest for tts.py and the skill docs
 ```
 
