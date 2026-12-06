@@ -1,5 +1,34 @@
 # Changelog
 
+## Unreleased (lite 1.3.0)
+
+`tts.py` now does what SKILL.md and the references said it did.
+
+### Added
+
+- **Pronunciation pre-flight on every run.** Flags polyphones in their
+  minority reading that no whole-word phoneme entry covers (number + 行,
+  命令行, 重跑, 长上下文, ...) and Latin tokens that need an alias (`file_id`,
+  `Qwen4-35B-A3B`, `DeepSWE`, `vLLM`). `--check` stops after it, writes
+  nothing, and exits 1 on any gap (it used to only count sections).
+- **One retry per section** on a synthesis failure.
+- **Duration diff on re-runs** against the previous `timing.json`; sections
+  that moved more than 0.3 s are marked.
+
+### Changed
+
+- **Subtitle packing follows the documented contract** (ported from the
+  channel repo's `generate_tts.py`): sentence ends break from 18 chars, clause
+  ends from 20, `、` never breaks, a cue past 30 chars defers to the next
+  punctuation within 14, ASCII tokens such as `glm-5.3-flash:cloud` are never
+  split, and ASCII punctuation counts. It used to break at 10/20/40 and split
+  on `、`.
+
+### Removed
+
+- Dead code: `_PUNCT_RE`, `_PUNCTS`, the unused `first_text` field and the
+  always-false `is_silent` field in `timing.json`.
+
 ## 6.0.0 (2026-12-06)
 
 5.3.0 was never published as a GitHub release; its changes ship as part of this

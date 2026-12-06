@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import subprocess
+import time
 
 # ---------------------------------------------------------------------------
 # Number conversion
@@ -218,7 +219,7 @@ def map_boundaries_to_display(word_boundaries, pairs):
         return word_boundaries
 
     def time_at(p):
-        for (s, e), wb in zip(spans, word_boundaries):
+        for (s, e), wb in zip(spans, word_boundaries, strict=True):
             if s <= p <= e:
                 ratio = (p - s) / max(1, e - s)
                 return wb["offset"] + wb["duration"] * ratio
@@ -367,6 +368,115 @@ def load_aliases(input_path, explicit=None):
 
 
 # ---------------------------------------------------------------------------
+# Pre-flight lint (runs on every invocation; --check stops after it)
+# ---------------------------------------------------------------------------
+
+# Shapes where the polyphone takes its minority reading and Azure tends to pick
+# the majority one. A hit is reported unless a whole-word phoneme-dict entry
+# already covers that character. (pattern, polyphone, reading to put in the dict)
+POLYPHONE_SHAPES = (
+    (r"(?:[0-9]+\s*|[零一二两三四五六七八九十百千几多单每首末逐整空]|第\S{1,3})行", "行", "háng"),
+    (r"(?:命令|代码|文本|表格)行|行(?:数|号|首|尾|宽|高|业)", "行", "háng"),
+    (r"重(?:做|写|跑|装|灌|试|来|算|排|载|拍|录|画|训|新生成|新合成)", "重", "chóng"),
+    (r"长(?:会话|上下文|文本|视频|音频|任务|序列|窗口|对话|篇|链路|推理|输出|期记忆)", "长", "cháng"),
+)
+
+# Latin token shapes the voice cannot read without an alias (references/pronunciation.md).
+def _is_model_id(token):
+    """Hyphenated id worth an alias: 3+ parts, or a part mixing letters and
+    digits (Qwen4-35B-A3B, deepseek-v4-flash). Plain word/number joins such as
+    4-bit, N-gram, Flash-Next read fine and are not reported."""
+    parts = [p for p in token.split("-") if p]
+    if len(parts) < 2:
+        return False
+    mixed = any(re.search(r"[A-Za-z]", p) and re.search(r"[0-9]", p) for p in parts)
+    return len(parts) >= 3 or mixed
+
+
+_ALIAS_SHAPES = (
+    (lambda t: "_" in t, "code identifier"),
+    (_is_model_id, "hyphenated model id"),
+    (lambda t: re.search(r"[a-z][A-Z]{2,}", t) is not None, "camelCase acronym"),
+)
+_LATIN_TOKEN_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.\-]*[A-Za-z0-9]|[A-Za-z]")
+
+
+def polyphone_findings(text, phoneme_dict):
+    """[(snippet, char, reading)] for minority-reading shapes no dict entry covers."""
+    covered = set()
+    for word in phoneme_dict:
+        start = text.find(word)
+        while start != -1:
+            covered.update(range(start, start + len(word)))
+            start = text.find(word, start + 1)
+    findings = []
+    for pattern, char, reading in POLYPHONE_SHAPES:
+        for m in re.finditer(pattern, text):
+            pos = m.start() + m.group(0).rfind(char)
+            if pos not in covered:
+                snippet = text[max(0, m.start() - 2):m.end() + 2].replace("\n", " ")
+                findings.append((snippet, char, reading))
+                covered.add(pos)
+    return findings
+
+
+def alias_findings(text, alias_dict):
+    """[(token, reason)] for Latin tokens that need an aliases.json entry."""
+    findings = []
+    seen = set()
+    for m in _LATIN_TOKEN_RE.finditer(text):
+        token = m.group(0).rstrip(".")
+        if token in seen or not re.search(r"[A-Za-z]", token):
+            continue
+        seen.add(token)
+        if any(token.startswith(a) and len(a) >= len(token) for a in alias_dict):
+            continue
+        if any(token in reported for reported, _ in findings):
+            continue
+        for is_shape, reason in _ALIAS_SHAPES:
+            if is_shape(token):
+                findings.append((token, reason))
+                break
+    return findings
+
+
+def preflight(sections, phoneme_dict, alias_dict):
+    """Print polyphone and alias gaps per section; return the number found."""
+    total = 0
+    for sec in sections:
+        poly = polyphone_findings(sec["text"], phoneme_dict)
+        alias = alias_findings(sec["text"], alias_dict)
+        for snippet, char, reading in poly:
+            print(f"  ⚠ [{sec['name']}] 多音字 {char}（应读 {reading}）未被词典覆盖：…{snippet}…"
+                  f" → phonemes.json 加整词条目")
+        for token, reason in alias:
+            print(f"  ⚠ [{sec['name']}] {token}（{reason}）没有读法 → aliases.json 加条目")
+        total += len(poly) + len(alias)
+    return total
+
+
+def diff_timing(old, new, threshold=0.3):
+    """Lines describing per-section duration changes between two timing dicts.
+
+    A section that moved more than `threshold` seconds is marked: its visual
+    entrances need re-aligning from the new cues.json.
+    """
+    before = {s["name"]: s["duration"] for s in old.get("sections", [])}
+    lines = []
+    for sec in new["sections"]:
+        if sec["name"] not in before:
+            lines.append(f"  + {sec['name']}: new section ({sec['duration']:.2f}s)")
+            continue
+        delta = sec["duration"] - before[sec["name"]]
+        mark = "⚠" if abs(delta) > threshold else " "
+        lines.append(f"  {mark} {sec['name']}: {before[sec['name']]:.2f}s → {sec['duration']:.2f}s ({delta:+.2f}s)")
+    for name in before:
+        if name not in {s["name"] for s in new["sections"]}:
+            lines.append(f"  - {name}: removed")
+    return lines
+
+
+# ---------------------------------------------------------------------------
 # Script parsing
 # ---------------------------------------------------------------------------
 
@@ -403,12 +513,10 @@ def parse_sections(text):
         else:
             first_line = section_text.splitlines()[0]
             label = re.split(r"[，。！？、：；]", first_line)[0][:10] or name
-        first_paras = re.sub(r"\s+", "", section_text[:80])
         sections.append({
             "name": name,
             "label": label,
             "text": section_text,
-            "first_text": first_paras,
         })
     return sections
 
@@ -446,8 +554,6 @@ def build_ssml(text, voice, style=None, rate=None, phonemes=None):
 # Word boundaries: punctuation re-insertion + subtitle cues + SRT
 # ---------------------------------------------------------------------------
 
-_PUNCT_RE = re.compile(r"[，。！？、：；""''…—，！?]$")
-_PUNCTS = tuple("，。！？、：；‘’“”…—")
 
 
 def merge_boundaries(text, raw, base_offset=0.0):
@@ -480,8 +586,16 @@ def merge_boundaries(text, raw, base_offset=0.0):
     return result
 
 
-STRONG_PUNCTS = set("。！？")
-WEAK_PUNCTS = set("，；、：")
+# Subtitle packing contract (mirrors the channel repo's generate_tts.py; see
+# references/subtitles.md). 、 is deliberately NOT a break point, so parallel
+# lists stay on one screen.
+STRONG_PUNCTS = set("。！？.!?")
+WEAK_PUNCTS = set("，；：,;:")
+BREAK_PUNCTS = STRONG_PUNCTS | WEAK_PUNCTS
+STRONG_MIN = 18      # break after a sentence end from this many chars up
+WEAK_MIN = 20        # break after a clause end from this many chars up
+OVERFLOW = 30        # past this, look ahead for the next break point ...
+LOOKAHEAD = 14       # ... at most this many chars away, else hard-break here
 
 # MiniMax sound tags ([PAUSE:x] / (chuckle) etc) may survive in scripts written
 # for a MiniMax voice; on the Azure path they are not expressiveness — strip them before
@@ -495,67 +609,81 @@ def strip_markers(text):
     return _SOUND_TAG_RE.sub("", _PAUSE_RE.sub("", text))
 
 
+def _is_mid_token(text, nxt):
+    """True when breaking between `text` and the next boundary `nxt` would split
+    one ASCII token: an identifier, flag, version or command such as
+    `glm-5.3-flash`, `flash:cloud`, `models.dev`, `pi-lens`."""
+    if not text:
+        return False
+    last = text[-1]
+    ends_ascii = last.isascii() and last.isalnum()
+    ends_glue = last in ":-"
+    ends_dot = len(text) > 1 and last == "." and text[-2].isascii() and text[-2].isalnum()
+    trimmed = nxt.lstrip(":-.")
+    nxt_ascii = bool(trimmed) and trimmed[0].isascii() and trimmed[0].isalnum()
+    nxt_glue = bool(nxt) and all(c in ":-. " for c in nxt)
+    return (ends_ascii or ends_glue or (ends_dot and nxt_ascii)) and (nxt_ascii or nxt_glue)
+
+
 def build_cues(boundaries):
     """Pack word boundaries into [(start, end, text)] subtitle cues.
 
-    Break after a strong punctuation once text reaches 10 chars, after a weak
-    one at 20, and force a break past 40 chars that backtracks to the last
-    punctuation (never cutting mid-phrase). Edge punctuation is stripped.
+    Breaks only at punctuation: after a sentence end (。！？.!?) once the cue
+    reaches STRONG_MIN chars, after a clause end (，；：,;:) at WEAK_MIN; 、
+    never breaks. A cue past OVERFLOW chars defers its break to the next
+    punctuation within LOOKAHEAD chars, and hard-breaks only when none is in
+    reach. No break ever splits an ASCII token (see _is_mid_token). Edge
+    punctuation is stripped from each cue.
     """
     cues = []
     buf = []
-    buf_text = ""
 
-    def flush(entries):
-        if not entries:
+    def flush():
+        if not buf:
             return
-        text = "".join(e[0] for e in entries)
-        clean = re.sub(r"^[，。！？、：；“”‘’…—\s]+|[，。！？、：；“”‘’…—\s]+$", "", text.strip())
-        if not clean:
-            return
-        start = entries[0][1]
-        last = entries[-1]
-        cues.append((start, last[1] + last[2], clean))
+        text = "".join(e[0] for e in buf)
+        clean = re.sub(r"^[，。！？、：；,.!?:;“”‘’…—\s]+|[，。！？、：；,.!?:;“”‘’…—\s]+$", "", text)
+        if clean:
+            start = buf[0][1]
+            last = buf[-1]
+            cues.append((start, last[1] + last[2], clean))
+        buf.clear()
 
-    def last_punct_idx(entries, punct_set):
-        for j in range(len(entries) - 1, -1, -1):
-            if entries[j][0] in punct_set:
-                return j
-        return -1
-
+    force_break_at = None
     for i, wb in enumerate(boundaries):
         buf.append((wb["text"], wb["offset"], wb["duration"]))
-        buf_text += wb["text"]
-        text_len = len(buf_text)
+        text = "".join(e[0] for e in buf)
+        nxt = boundaries[i + 1]["text"] if i + 1 < len(boundaries) else ""
+        mid_token = _is_mid_token(text, nxt)
         is_last = i == len(boundaries) - 1
-        is_strong = wb["text"] in STRONG_PUNCTS
-        is_weak = wb["text"] in WEAK_PUNCTS
 
-        should_break = False
-        if is_last:
-            should_break = True
-        elif is_strong and text_len >= 10:
-            should_break = True
-        elif is_weak and text_len >= 20:
-            should_break = True
-        elif text_len >= 40:
-            strong_idx = last_punct_idx(buf, STRONG_PUNCTS)
-            weak_idx = last_punct_idx(buf, WEAK_PUNCTS)
-            break_idx = strong_idx if strong_idx >= 0 else weak_idx
-            if break_idx >= 0 and break_idx > 0:
-                flush(buf[: break_idx + 1])
-                remaining = buf[break_idx + 1:]
-                buf = list(remaining)
-                buf_text = "".join(e[0] for e in buf)
-                continue
-            should_break = True
+        if force_break_at is not None and i >= force_break_at:
+            should_break = not mid_token
+            if should_break:
+                force_break_at = None
+        else:
+            tok = wb["text"]
+            should_break = (
+                is_last
+                or (tok in STRONG_PUNCTS and len(text) >= STRONG_MIN and not mid_token)
+                or (tok in WEAK_PUNCTS and len(text) >= WEAK_MIN and not mid_token)
+            )
+            if not should_break and len(text) >= OVERFLOW and not mid_token:
+                ahead = 0
+                for j in range(i + 1, len(boundaries)):
+                    t = boundaries[j]["text"]
+                    ahead += len(t)
+                    if t in BREAK_PUNCTS:
+                        if ahead <= LOOKAHEAD:
+                            force_break_at = j
+                        break
+                    if ahead > LOOKAHEAD:
+                        break
+                should_break = force_break_at is None
 
-        if should_break:
-            flush(buf)
-            buf = []
-            buf_text = ""
-
-    flush(buf)
+        if should_break or is_last:
+            flush()
+    flush()
     return cues
 
 
@@ -585,7 +713,7 @@ def build_timing(sections, durations, total_duration):
     fps = 30
     parts = []
     t = 0.0
-    for sec, dur in zip(sections, durations):
+    for sec, dur in zip(sections, durations, strict=True):
         start = round(t, 4)
         t += dur
         parts.append({
@@ -597,7 +725,6 @@ def build_timing(sections, durations, total_duration):
             "duration": round(dur, 4),
             "start_frame": int(start * fps),
             "duration_frames": int(dur * fps),
-            "is_silent": False,
         })
     return {
         "total_duration": total_duration,
@@ -683,9 +810,11 @@ def main():
     merged_aliases = {**PRONUNCIATION_ALIASES, **alias_dict}
 
     print(f"Sections: {len(sections)} ({', '.join(s['name'] for s in sections)})")
+    found = preflight(sections, phoneme_dict, merged_aliases)
+    print(f"Pre-flight: {found} pronunciation gap(s)" if found else "Pre-flight: clean")
     if args.check:
         print("Lint mode: no synthesis.")
-        return 0
+        return 1 if found else 0
 
     os.makedirs(args.output_dir, exist_ok=True)
     part_files = []
@@ -700,7 +829,15 @@ def main():
                           rate=args.rate, phonemes=phoneme_dict)
         part_file = os.path.join(args.output_dir, f"part_{i}.wav")
         part_files.append(part_file)
-        seg_dur, raw = _synth_azure_once(ssml, args.voice, part_file)
+        for attempt in (1, 2):
+            try:
+                seg_dur, raw = _synth_azure_once(ssml, args.voice, part_file)
+                break
+            except RuntimeError as exc:
+                if attempt == 2:
+                    raise
+                print(f"  ↻ {sec['name']}: {exc} — retrying once")
+                time.sleep(2)
         print(f"  ✓ {sec['name']} ({len(sec['text'])} chars, {seg_dur:.1f}s)")
         # Align against the SPOKEN text: Azure's boundaries follow what was
         # synthesized (十倍, 千问), not the display text (10 倍, Qwen). Feeding
@@ -741,7 +878,13 @@ def main():
         f.write(srt)
 
     timing = build_timing(sections, durations, total)
-    with open(os.path.join(args.output_dir, "timing.json"), "w", encoding="utf-8") as f:
+    timing_path = os.path.join(args.output_dir, "timing.json")
+    if os.path.exists(timing_path):
+        with open(timing_path, encoding="utf-8") as f:
+            previous = json.load(f)
+        print("Section durations vs previous timing.json:")
+        print("\n".join(diff_timing(previous, timing)))
+    with open(timing_path, "w", encoding="utf-8") as f:
         json.dump(timing, f, ensure_ascii=False, indent=2)
 
     cue_data = []

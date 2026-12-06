@@ -63,11 +63,11 @@ Qwen3.5 有 9B 和 35B 两个尺寸，都是 MoE 架构。上下文 1M token。
 
 @pytest.fixture
 def run_main(tmp_path, monkeypatch):
-    def _run(script=SCRIPT):
+    def _run(script=SCRIPT, synth=_fake_synth):
         src = tmp_path / "podcast.txt"
         src.write_text(script, encoding="utf-8")
         out = tmp_path / "out"
-        monkeypatch.setattr(lite_tts, "_synth_azure_once", _fake_synth)
+        monkeypatch.setattr(lite_tts, "_synth_azure_once", synth)
         monkeypatch.setenv("HOME", str(tmp_path))  # no global dicts
         monkeypatch.setattr(sys, "argv", ["tts.py", str(src), str(out)])
         assert lite_tts.main() == 0
@@ -132,3 +132,51 @@ def test_probe_duration_fails_loudly_on_unreadable_audio(tmp_path):
     bogus.write_text("not audio", encoding="utf-8")
     with pytest.raises(RuntimeError, match="ffprobe"):
         lite_tts.probe_duration(str(bogus))
+
+
+def test_check_exits_nonzero_on_gaps_and_zero_when_clean(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    dirty = tmp_path / "dirty.txt"
+    dirty.write_text("[SECTION:hero]\n长上下文跑在 vLLM 上。\n", encoding="utf-8")
+    clean = tmp_path / "clean.txt"
+    clean.write_text("[SECTION:hero]\n今天讲一个新模型。\n", encoding="utf-8")
+    for path, expected in ((dirty, 1), (clean, 0)):
+        monkeypatch.setattr(sys, "argv", ["tts.py", str(path), str(tmp_path / "o"), "--check"])
+        assert lite_tts.main() == expected
+    assert not (tmp_path / "o").exists()  # --check never writes outputs
+    assert "vLLM" in capsys.readouterr().out
+
+
+@needs_ffmpeg
+def test_synthesis_retries_a_section_once(run_main, monkeypatch):
+    calls = {"n": 0}
+
+    def flaky(ssml, voice, part_file):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("Azure synthesis failed: transient")
+        return _fake_synth(ssml, voice, part_file)
+
+    monkeypatch.setattr(lite_tts.time, "sleep", lambda _s: None)
+    run_main(synth=flaky)
+    assert calls["n"] == 3  # 2 sections + 1 retry
+
+
+@needs_ffmpeg
+def test_synthesis_gives_up_after_one_retry(run_main, monkeypatch):
+    def broken(ssml, voice, part_file):
+        raise RuntimeError("Azure synthesis failed: down")
+
+    monkeypatch.setattr(lite_tts.time, "sleep", lambda _s: None)
+    with pytest.raises(RuntimeError, match="down"):
+        run_main(synth=broken)
+
+
+@needs_ffmpeg
+def test_rerun_prints_duration_diff(run_main, capsys):
+    run_main()
+    capsys.readouterr()
+    run_main(SCRIPT.replace("成本降到 1/3。", "成本降到 1/3，而且更稳定。"))
+    out = capsys.readouterr().out
+    assert "Section durations vs previous timing.json:" in out
+    assert "⚠ hero" in out

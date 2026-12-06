@@ -6,7 +6,7 @@ argument-hint: "[topic]"
 license: MIT
 author: Agents365-ai
 category: Content Creation
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Video Podcast Maker Lite
@@ -93,9 +93,9 @@ python3 "${SKILL_DIR}/scripts/tts.py" videos/{name}/podcast.txt videos/{name}/ -
 python3 "${SKILL_DIR}/scripts/tts.py" videos/{name}/podcast.txt videos/{name}/
 ```
 
-`--check` catches polyphone and alias gaps before paying for synthesis. Read [`references/pronunciation.md`](references/pronunciation.md) before the first TTS run of a new topic.
+Every run starts with a pronunciation pre-flight (polyphones in their minority reading that no dict entry covers, and model ids, identifiers and camelCase acronyms with no alias). `--check` stops there without synthesizing and exits 1 if it found a gap: fix `phonemes.json` / `aliases.json` and re-run until it exits 0. Details in [`references/pronunciation.md`](references/pronunciation.md); read it before the first TTS run of a new topic.
 
-Produces `podcast_audio.wav`, `podcast_audio.srt`, `timing.json`, and `cues.json` (per-cue text, global frame, and `section_frame`, for aligning visual entrances). Each section is synthesized separately and concatenated, and each section's duration is read from the WAV on disk with ffprobe, so section timings are exact. Subtitle breaks are punctuation-anchored; the packing rules and the SRT check are in [`references/subtitles.md`](references/subtitles.md).
+Produces `podcast_audio.wav`, `podcast_audio.srt`, `timing.json`, and `cues.json` (per-cue text, global frame, and `section_frame`, for aligning visual entrances). Each section is synthesized separately (one retry on failure) and concatenated, and each section's duration is read from the WAV on disk with ffprobe, so section timings are exact. Re-running prints each section's duration change; a `⚠` section moved more than 0.3 s and needs its entrances re-aligned. Subtitle breaks are punctuation-anchored; the packing rules and the SRT check are in [`references/subtitles.md`](references/subtitles.md).
 
 Knobs: `--voice` (default `zh-CN-XiaoxiaoNeural`), `--style` (`gentle` / `cheerful`; others can sound strained), `--rate` (e.g. `+5%`), `--phonemes` (whole-word pinyin dict; `~/.video-podcast-maker/phonemes.json` merged with `phonemes.json` next to the input, per-video wins), `--aliases` (display → spoken, same merge order with `aliases.json`). Env fallbacks: `TTS_VOICE` / `TTS_STYLE` / `TTS_RATE`; set them once in the shell profile for a consistent channel voice.
 
