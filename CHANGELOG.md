@@ -1,5 +1,29 @@
 # Changelog
 
+## 6.0.0 (2026-12-06)
+
+### Removed
+
+- **The full `video-podcast-maker` skill and `video-podcast-maker-nano`.** The
+  repository now ships only `video-podcast-maker-lite`, the pipeline actually in
+  use. Their templates, scripts, assets, tests, CI jobs (template typecheck,
+  smoke render), design references and security-scan reports went with them.
+  The last state of both is in git history before this release.
+
+### Changed
+
+- **Script-style rules moved into lite.** `natural-narration.md` and
+  `script-polish.md` now live in `skills/video-podcast-maker-lite/references/`
+  and are the canonical source; lite's SKILL.md links them directly.
+- **lite 1.2.0.** Reads the project's `AGENTS.md`/`CLAUDE.md` first and lets it
+  override defaults and tools; BGM is off by default; adds a still-audit step,
+  a post-TTS drift check and cue-anchored entrance timing; moves the SRT packing
+  contract to `references/subtitles.md` and the BGM recipe to
+  `references/bgm.md`; `tts.py` rounds `total_frames` up instead of truncating.
+- **Tests.** `test_docs_consistency.py` (full-skill checks) is replaced by
+  `tests/test_lite_docs.py` (lite links resolve, canonical sources named, no
+  pointers to removed variants).
+
 ## 5.3.0
 
 ### Removed

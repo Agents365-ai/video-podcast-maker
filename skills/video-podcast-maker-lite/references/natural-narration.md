@@ -1,6 +1,6 @@
 # Natural Narration — Anti-Slop Rules for Spoken Scripts
 
-> **When to load:** During Step 4 (write narration script), and whenever you edit `podcast.txt`. Load before writing the first section.
+> **When to load:** During Step 1 of SKILL.md (write `podcast.txt`), and whenever you edit `podcast.txt`. Load before writing the first section.
 >
 > **Pair with [script-polish.md](script-polish.md)** — natural-narration is the pre-write checklist (kill list, structural tells, pre-delivery checklist); script-polish is the post-write editing toolkit (deep patterns with before/after examples, evidence boundaries, per-language quality rubrics). Load natural-narration before writing, script-polish after the draft exists.
 >
@@ -82,7 +82,7 @@ humanity helps — but keep it **calm and factual**, not edgy or performative
 ## Spoken-only notes
 
 - Write for the ear: a listener can't re-scan a sentence. Front-load the subject, keep one idea per sentence, avoid deep clause nesting.
-- Numbers stay as digits per the Step 4 number-formatting table — this guide doesn't change that.
+- Numbers stay as digits per SKILL.md's "Subtitles are the script" rule — this guide doesn't change that.
 - No em-dash (—) or middle-dot (·) as connective punctuation; they don't get spoken and clutter the subtitle. Use a comma or a new sentence.
 - Read every section aloud (or sub-vocalize) before moving on. If you stumble, the sentence is too long or too nested — split it.
 

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Video Podcast Maker Lite TTS: script -> Azure TTS (SSML) -> audio + SRT + timing.
 
-Single-file sibling of the full skill's modular scripts/tts package: Azure
-only, no extra skills. One section per synthesis (SSML), concatenated with
-ffmpeg, so section timings are exact by construction.
+Single file, Azure only, no extra skills. One section per synthesis (SSML),
+concatenated with ffmpeg, so section timings are exact by construction.
 
 Usage:
   python3 tts.py <podcast.txt> <output_dir> [--voice V] [--style S] [--rate R]
@@ -14,6 +13,7 @@ Env fallbacks: TTS_VOICE / TTS_STYLE / TTS_RATE.
 """
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -483,8 +483,8 @@ def merge_boundaries(text, raw, base_offset=0.0):
 STRONG_PUNCTS = set("。！？")
 WEAK_PUNCTS = set("，；、：")
 
-# MiniMax sound tags ([PAUSE:x] / (chuckle) etc) ride the full skill's ttscn
-# bridge; on the Azure path they are not expressiveness — strip them before
+# MiniMax sound tags ([PAUSE:x] / (chuckle) etc) may survive in scripts written
+# for a MiniMax voice; on the Azure path they are not expressiveness — strip them before
 # synthesis so they never reach the SSML text or the subtitles.
 _SOUND_TAG_RE = re.compile(r"\((?:laughs|chuckle|sighs|breath|inhale|exhale|coughs)\)")
 _PAUSE_RE = re.compile(r"\[PAUSE:[\d.]+\]")
@@ -602,7 +602,8 @@ def build_timing(sections, durations, total_duration):
     return {
         "total_duration": total_duration,
         "fps": fps,
-        "total_frames": int(total_duration * fps),
+        # ceil, not int: truncation drops the last partial frame of audio
+        "total_frames": math.ceil(round(total_duration * fps, 6)),
         "sections": parts,
     }
 

@@ -1,6 +1,6 @@
 # Script Polish — Deep Editing Toolkit
 
-> **When to load:** After writing the first draft of `podcast.txt` (Step 4), **before** generating TTS (Step 7). Pair with [natural-narration.md](natural-narration.md) — natural-narration is the pre-write checklist (load it before writing); this file is the post-write editing toolkit (load it after the draft exists, to scrub remaining AI tells). Where the two conflict, natural-narration's spoken-narration rules win.
+> **When to load:** After writing the first draft of `podcast.txt` (SKILL.md Step 1), **before** the script review gate and TTS. Pair with [natural-narration.md](natural-narration.md) — natural-narration is the pre-write checklist (load it before writing); this file is the post-write editing toolkit (load it after the draft exists, to scrub remaining AI tells). Where the two conflict, natural-narration's spoken-narration rules win.
 >
 > **Sources:** Distilled and adapted for spoken scripts from `blader/humanizer` (33 patterns from Wikipedia's "Signs of AI writing"), `op7418/Humanizer-zh` (Chinese adaptation), `hardikpandya/stop-slop` (EN prose anti-slop), and `stop-slop-zh` (ZH scenario-gated editing).
 
@@ -19,7 +19,7 @@
 1. **Read the draft aloud.** Mark every line where you stumble, backtrack, or feel the cadence is off.
 2. **Run the kill-list scan** (from natural-narration.md). Strike every kill-list word. Check the pre-delivery checklist.
 3. **Pattern-audit** using the deep catalog below. For each hit, rewrite the affected sentence or paragraph.
-4. **Evidence audit**: every number, stat, and factual claim must trace to Step 2 research (`topic_research.md`). See [Evidence Boundaries](#bilingual-evidence-boundaries).
+4. **Evidence audit**: every number, stat, and factual claim must trace to a source noted while researching the topic (e.g. `topic_research.md`). See [Evidence Boundaries](#bilingual-evidence-boundaries).
 5. **Read aloud again.** If any line still makes you wince, go back to step 3.
 6. **Score** using the rubric below. Below 35/50 → revise; 35-42 → targeted fixes; 43+ → acceptable.
 

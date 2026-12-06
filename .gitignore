@@ -14,13 +14,6 @@ suggestions.md
 
 # Node
 node_modules/
-# Lockfiles are intentionally NOT committed. This repo's package.json is a
-# template manifest — end users install these deps in their own Remotion
-# project (created via `npx create-video`) where they generate their own
-# yarn.lock / package-lock.json. Committing a lockfile here would pin
-# contributors to one package manager without benefiting end users.
-# Contributors running the skill's own scripts can `yarn install` locally
-# (project uses Yarn per package.json `packageManager` field).
 package-lock.json
 yarn.lock
 dist/
@@ -35,30 +28,10 @@ videos/
 *.wav
 *.mp4
 *.srt
-!tests/fixtures/smoke-render/podcast_audio.wav
 
-# Keep assets
-!assets/*.mp4
-!assets/*.mp3
-
-# User preferences (learned, auto-created from template by scripts at runtime).
-# Lives under the active skill root (skills/video-podcast-maker/ after the
-# 365-skills restructure; keep the bare-name pattern for legacy installs).
-user_prefs.json
-skills/video-podcast-maker/user_prefs.json
-
-# Global phoneme dictionary (user-customized, auto-created from template)
+# Per-user dictionaries (live in ~/.video-podcast-maker/ or next to a script)
 phonemes.json
-skills/video-podcast-maker/phonemes.json
-
-# Design reference binary assets (frames, covers)
-design_references/*/frames/
-design_references/*/cover.*
-skills/video-podcast-maker/design_references/
-
-# Update check throttle (kept at skill root by check_update.sh)
-.last_update_check
-skills/video-podcast-maker/.last_update_check
+aliases.json
 
 # Python
 __pycache__/
