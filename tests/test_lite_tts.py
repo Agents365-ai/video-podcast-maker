@@ -1,7 +1,7 @@
 """Tests for the lite skill's tts.py — pure functions only, no network.
 
-The lite script is loaded by file path (its module name `tts` would clash
-with the full skill's scripts/tts package on sys.path).
+The lite script is loaded by file path (its module name `tts` is generic and
+would clash with any other `tts` module on sys.path).
 """
 import importlib.util
 import os

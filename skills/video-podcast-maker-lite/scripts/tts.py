@@ -639,11 +639,28 @@ def _synth_azure_once(ssml, voice, part_file):
         detail = result.cancellation_details
         err = detail.error_details if detail else ""
         raise RuntimeError(f"Azure synthesis failed: {result.reason} {err}")
+    return probe_duration(part_file), boundaries
+
+
+def probe_duration(path):
+    """Duration of an audio file in seconds, read from the file with ffprobe.
+
+    Raises instead of returning 0.0: a silent zero would shift every later
+    section's timing and cut the render short.
+    """
     probe = subprocess.run(
-        ["ffprobe", "-v", "quiet", "-show_entries", "format=duration",
-         "-of", "csv=p=0", part_file],
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "csv=p=0", path],
         capture_output=True, text=True)
-    return (float(probe.stdout.strip()) if probe.stdout.strip() else 0.0), boundaries
+    out = probe.stdout.strip()
+    try:
+        duration = float(out)
+    except ValueError:
+        duration = 0.0
+    if probe.returncode != 0 or duration <= 0:
+        detail = probe.stderr.strip() or out or "no duration"
+        raise RuntimeError(f"ffprobe could not read a duration from {path}: {detail}")
+    return duration
 
 
 def main():
@@ -685,8 +702,12 @@ def main():
         part_files.append(part_file)
         seg_dur, raw = _synth_azure_once(ssml, args.voice, part_file)
         print(f"  ✓ {sec['name']} ({len(sec['text'])} chars, {seg_dur:.1f}s)")
+        # Align against the SPOKEN text: Azure's boundaries follow what was
+        # synthesized (十倍, 千问), not the display text (10 倍, Qwen). Feeding
+        # the display text here dumped it as fake punctuation and duplicated
+        # every cue that contained a number or alias.
         merged = map_boundaries_to_display(
-            merge_boundaries(sat_text, raw, base_offset=accumulated), pairs)
+            merge_boundaries(spoken, raw, base_offset=accumulated), pairs)
         all_boundaries.extend(merged)
         durations.append(seg_dur)
         accumulated += seg_dur
