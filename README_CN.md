@@ -11,6 +11,10 @@
 
 ## ✨ 流程
 
+<p align="center">
+  <img src="images/pipeline-cn.png" width="560" alt="video-podcast-maker-lite 流程图：选题、项目发现、写稿与用户审稿关、读音预检、Azure TTS 产出 wav/srt/timing.json/cues.json、画面合成、静帧检查、Studio 审阅关、渲染、交付">
+</p>
+
 1. **脚本**：按 `[SECTION:name]` 分节写 `podcast.txt`，遵循口语化写稿规则；写完必须先过审稿关，才能合成语音。
 2. **TTS**：`scripts/tts.py` 逐节调用 Azure 合成再拼接，输出 `podcast_audio.wav`、按标点断句的 `podcast_audio.srt`、`timing.json` 和 `cues.json`。读音层把数字、版本号、缩写转成中文读法，字幕仍显示原文。
 3. **画面**：每期一个 Remotion 组件，时间轴以音频为准（读 `timing.json`），元素入场对齐 `cues.json` 里的字幕。
@@ -48,6 +52,7 @@ skills/video-podcast-maker-lite/
 │   ├── subtitles.md         # 字幕断句约定、cues.json
 │   └── bgm.md               # 可选背景音乐
 └── scripts/tts.py           # Azure SSML TTS
+images/                      # 流程图（.drawio 源文件 + 内嵌 XML 的 PNG）
 tests/                       # tts.py 与文档的 pytest
 ```
 
