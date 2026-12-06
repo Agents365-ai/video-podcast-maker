@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (lite 1.4.0)
+
+### Added
+
+- `references/packaging.md`: angle, hook, pacing, title, cover and post-publish review rules. Based on 200 YouTube search results on the same topics, the opening transcripts of 9 high-view videos (five hook moves), their speech rate (250–300 Chinese chars/min vs 214 here) and a side-by-side of their covers with this pipeline's last 12.
+- SKILL.md: an `# angle:` line and a hook-first hero in Step 1, three title candidates and a phone-size cover check in Step 7, and an After publishing review loop (`## 数据复盘` in `publish_info.md`).
+
 ## Unreleased (lite 1.3.0)
 
 `tts.py` now does what SKILL.md and the references said it did.

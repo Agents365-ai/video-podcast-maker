@@ -6,7 +6,7 @@ argument-hint: "[topic]"
 license: MIT
 author: Agents365-ai
 category: Content Creation
-version: 1.3.0
+version: 1.4.0
 ---
 
 # Video Podcast Maker Lite
@@ -28,7 +28,7 @@ export AZURE_SPEECH_REGION="..."   # e.g. eastasia
 
 1. **Locate the Remotion project**: the directory containing both `src/remotion/index.ts` and `node_modules/remotion/`. Check the current working directory first; if it is not there, ask the user for the path. Do NOT scan the filesystem, and do NOT create a new project if one exists elsewhere.
 2. **Read the project's own rules first**: `AGENTS.md` / `CLAUDE.md` at the project root. **Where they disagree with this skill, the project wins**: voice and rate, script templates, visual style, resolution, render flags, BGM policy, and how long commands are run. If the project ships its own tools (a TTS script, a cue generator, a still-audit script, a shared component library), use them instead of the ones described here.
-3. **Avoid duplicate topics**: if the project keeps a video index (e.g. `VIDEO_INDEX.md`), grep it for the topic before writing.
+3. **Avoid duplicate topics**: if the project keeps a video index (e.g. `VIDEO_INDEX.md`), grep it for the topic before writing. If earlier videos have a `## 数据复盘` section in `publish_info.md`, read the latest few: they say which angles, titles and covers worked for this channel.
 4. **Inventory existing videos**: `ls videos/` and `ls -t src/remotion/*Video.tsx | head`. The most recent `*Video.tsx` is the component to copy in Step 3.
 5. **Existing `videos/{name}/`?** Then this is an iteration, not a new video: reuse the directory and re-run only what changed (see [Iterating](#iterating)).
 6. **No project anywhere** (first run only): scaffold once in the working directory with `npm init -y && npm i remotion @remotion/cli @remotion/transitions react react-dom`, create `src/remotion/`, and warn the user about the one-time ~2 GB install.
@@ -41,15 +41,17 @@ Run all commands from the project root. All artifacts for one video live in `vid
 
 ### Step 1 — Write the script: `videos/{name}/podcast.txt`
 
+**Angle and hook first** ([`references/packaging.md`](references/packaging.md) §1–3): before drafting, put a `# angle: <audience> · <one claim or result> · <take | mechanism | hands-on>` comment on the first line. A release by itself is not an angle; prefer one result the viewer cannot get from the press release (a local run, a measurement, a demo). The hero section's first sentence is the hook (the result, surprise or question, with its number), the second says what the viewer will know by the end; greetings come after or not at all. If the project's opening template starts with a greeting, follow it and point out the conflict once. Each content section opens with the question it answers.
+
 One `[SECTION:xxx]` marker per video segment; section names are lowercase English (`hero`, `content-1`, `outro`). An optional display title goes after a `|`, e.g. `[SECTION:outro|thanks]`; it labels the progress-bar pill (without it the label derives from the first sentence, which can be awkward). Lines starting with `#` are ignored. Spoken text only, no markdown. Example (if the project defines opening and closing templates, use those verbatim instead):
 
 ```text
-# comment lines are not spoken
+# angle: Claude Code users · one hook stops unformatted commits for good · hands-on
 [SECTION:hero|开场]
-大家好。这期讲 Claude Code 新加的 hooks：在工具调用前后自动跑一段脚本。
+改完文件忘了跑格式化？Claude Code 现在能在每次改文件之后自动替你跑。这期用 hooks 配一条规则，三分钟装好。
 
 [SECTION:content-1|配置]
-hooks 写在 settings.json 里。每条规则指定一个事件和一条命令，比如每次改完文件就跑一遍格式化。
+规则写在哪？hooks 写在 settings.json 里。每条规则指定一个事件和一条命令，比如每次改完文件就跑一遍格式化。
 
 [SECTION:outro|结尾]
 感谢观看，我们下期再见。
@@ -106,6 +108,8 @@ cd videos/{name} && python3 -c "import json,subprocess as s; w=float(s.check_out
 ```
 
 A larger drift means the durations came from the TTS service's report instead of the file; the render will cut the last words and subtitles will run early.
+
+**Pace check**: Chinese characters per minute = CJK chars in `podcast.txt` / (`total_duration` / 60). High-view Chinese tech videos run 250–300; below about 230, raise `--rate` or cut words, then listen to the hero before deciding ([`references/packaging.md`](references/packaging.md) §3).
 
 ### Step 3 — Compose visuals
 
@@ -167,10 +171,14 @@ Stop the Studio server once the render is confirmed: a leftover Studio holds its
 
 In this order:
 
-- **Cover stills**: 16x9 + 4x3 Thumbnail stills via `npx remotion still`; delete the old PNG first, because stills skip existing files.
-- **`publish_info.md`**: title / description / tags / chapter timestamps (chapters derive from `timing.json`).
+- **Cover stills**: 16x9 + 4x3 Thumbnail stills via `npx remotion still`; delete the old PNG first, because stills skip existing files. One large subject (usually the logo) plus at most 8 large Chinese characters in a color that contrasts with the background, no tables or small print; check it downscaled to 320 px next to the last three covers ([`references/packaging.md`](references/packaging.md) §5).
+- **`publish_info.md`**: title / description / tags / chapter timestamps (chapters derive from `timing.json`). Offer three title candidates of different types (result, question, practical) that match the hook sentence, and let the user pick (§4).
 - **`assets/manifest.json`**: asset provenance.
 - **Repo-level bookkeeping**: index and theme generators (e.g. a `VIDEO_INDEX.md` builder) typically key off `publish_info.md` titles, and classification scripts may refuse to run until the new video dir is added to their assignment map; run them after the publishing artifacts are in place.
+
+## After publishing
+
+At 48 hours and 7 days, ask the user for the platform numbers (views, CTR, average view duration, retention at 30 s, likes / coins / favorites) and append them to `publish_info.md` under `## 数据复盘`. Every 5 videos, compare which angle, title and cover types beat the channel median and propose moving what held up into the project's `AGENTS.md` ([`references/packaging.md`](references/packaging.md) §6).
 
 ## Composition contract
 
