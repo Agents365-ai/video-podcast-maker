@@ -3,6 +3,7 @@ disable-model-invocation: true
 name: video-podcast-maker-lite
 description: Minimal personal narrated-video pipeline — a topic becomes a talking-head-free explainer MP4 (1080p or 4K) via script → Azure TTS (SSML) → Remotion. Use when the user wants a narrated explainer video from a topic, or wants to iterate on one this pipeline produced. Out of scope: vertical shorts, multi-platform publishing matrices, and non-narrative video editing.
 argument-hint: "[topic]"
+license: MIT
 author: Agents365-ai
 category: Content Creation
 version: 1.2.0
