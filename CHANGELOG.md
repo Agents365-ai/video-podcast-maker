@@ -22,6 +22,7 @@ New optional skill `skills/video-director`. It replaces only lite's Step 3 (comp
 ### Added
 
 - `references/packaging.md`: angle, hook, pacing, title, cover and post-publish review rules. Based on 200 YouTube search results on the same topics, the opening transcripts of 9 high-view videos (five hook moves), their speech rate (250–300 Chinese chars/min vs 214 here) and a side-by-side of their covers with this pipeline's last 12.
+- Removed by user decision (2026-12-13): the After publishing review loop (platform numbers at 48 hours and 7 days under `## 数据复盘`, the 5-video comparison) and `packaging.md` §6. The channel's own review of each video is the criterion.
 - SKILL.md: a `# show:` line per section in Step 1 (what the screen can show; a section with nothing to show is shortened or rewritten), and a director mode: Step 3 hands off to `video-director`, whose per-shot audit replaces Step 4.
 - SKILL.md: an `# angle:` line and a hook-first hero in Step 1, three title candidates and a phone-size cover check in Step 7, and an After publishing review loop (`## 数据复盘` in `publish_info.md`).
 

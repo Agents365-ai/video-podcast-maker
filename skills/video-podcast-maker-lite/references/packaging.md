@@ -1,10 +1,8 @@
 # Packaging and retention — video-podcast-maker-lite
 
-Loaded from SKILL.md Step 1 (angle and hook), Step 7 (title and cover) and
-After publishing. A well-made video still gets few views if nobody clicks it
+Loaded from SKILL.md Step 1 (angle and hook) and Step 7 (title and cover). A well-made video still gets few views if nobody clicks it
 or everybody leaves in the first 30 seconds. These rules target those two
-points. No rule here guarantees views; the review loop at the end is how a
-channel finds out which ones work for its audience.
+points. No rule here guarantees views.
 
 ## Evidence this is based on (2026-12-06)
 
@@ -151,17 +149,3 @@ the full guide; the title must match the hook sentence.
 ```bash
 ffmpeg -y -i videos/{name}/thumbnail_remotion_16x9.png -vf scale=320:-1 /tmp/cover_small.png
 ```
-
-## 6. After publishing: the review loop
-
-Record numbers in `publish_info.md` under `## 数据复盘` at 48 hours and at
-7 days, from the platform dashboard (the agent cannot read it; ask the user
-to paste them):
-
-| When | Views | CTR / 点击率 | Avg view duration | Retention at 30 s | Likes / coins / favs |
-|---|---|---|---|---|---|
-
-Every 5 videos, compare the rows: which angle type, hook move, title type
-and cover style sat above the channel median. Fold what held up into the
-project's `AGENTS.md` and drop what did not. A rule that never beat the
-median is a guess, including the ones in this file.

@@ -50,7 +50,7 @@ skills/video-podcast-maker-lite/
 │   ├── script-polish.md     # 写稿规则源头（初稿之后）
 │   ├── pronunciation.md     # 多音字、别名、读音层
 │   ├── subtitles.md         # 字幕断句约定、cues.json
-│   ├── packaging.md         # 选题角度、开场钩子、标题、封面、数据复盘
+│   ├── packaging.md         # 选题角度、开场钩子、标题、封面
 │   └── bgm.md               # 可选背景音乐
 └── scripts/tts.py           # Azure SSML TTS
 skills/video-director/       # 可选：用镜头表替代 lite 的 Step 3

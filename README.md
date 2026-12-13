@@ -50,7 +50,7 @@ skills/video-podcast-maker-lite/
 │   ├── script-polish.md     # canonical script-style rules (post-draft)
 │   ├── pronunciation.md     # polyphones, aliases, spoken layer
 │   ├── subtitles.md         # SRT packing contract, cues.json
-│   ├── packaging.md         # angle, hook, title, cover, review loop
+│   ├── packaging.md         # angle, hook, title, cover
 │   └── bgm.md               # optional background music
 └── scripts/tts.py           # Azure SSML TTS
 skills/video-director/       # optional: replaces lite Step 3 with a shot list

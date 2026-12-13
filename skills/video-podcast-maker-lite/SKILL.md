@@ -28,7 +28,7 @@ export AZURE_SPEECH_REGION="..."   # e.g. eastasia
 
 1. **Locate the Remotion project**: the directory containing both `src/remotion/index.ts` and `node_modules/remotion/`. Check the current working directory first; if it is not there, ask the user for the path. Do NOT scan the filesystem, and do NOT create a new project if one exists elsewhere.
 2. **Read the project's own rules first**: `AGENTS.md` / `CLAUDE.md` at the project root. **Where they disagree with this skill, the project wins**: voice and rate, script templates, visual style, resolution, render flags, BGM policy, and how long commands are run. If the project ships its own tools (a TTS script, a cue generator, a still-audit script, a shared component library), use them instead of the ones described here.
-3. **Avoid duplicate topics**: if the project keeps a video index (e.g. `VIDEO_INDEX.md`), grep it for the topic before writing. If earlier videos have a `## 数据复盘` section in `publish_info.md`, read the latest few: they say which angles, titles and covers worked for this channel.
+3. **Avoid duplicate topics**: if the project keeps a video index (e.g. `VIDEO_INDEX.md`), grep it for the topic before writing.
 4. **Inventory existing videos**: `ls videos/` and `ls -t src/remotion/*Video.tsx | head`. The most recent `*Video.tsx` is the component to copy in Step 3.
 5. **Existing `videos/{name}/`?** Then this is an iteration, not a new video: reuse the directory and re-run only what changed (see [Iterating](#iterating)).
 6. **No project anywhere** (first run only): scaffold once in the working directory with `npm init -y && npm i remotion @remotion/cli @remotion/transitions react react-dom`, create `src/remotion/`, and warn the user about the one-time ~2 GB install.
@@ -183,10 +183,6 @@ In this order:
 - **`publish_info.md`**: title / description / tags / chapter timestamps (chapters derive from `timing.json`). Offer three title candidates of different types (result, question, practical) that match the hook sentence, and let the user pick (§4).
 - **`assets/manifest.json`**: asset provenance.
 - **Repo-level bookkeeping**: index and theme generators (e.g. a `VIDEO_INDEX.md` builder) typically key off `publish_info.md` titles, and classification scripts may refuse to run until the new video dir is added to their assignment map; run them after the publishing artifacts are in place.
-
-## After publishing
-
-At 48 hours and 7 days, ask the user for the platform numbers (views, CTR, average view duration, retention at 30 s, likes / coins / favorites) and append them to `publish_info.md` under `## 数据复盘`. Every 5 videos, compare which angle, title and cover types beat the channel median and propose moving what held up into the project's `AGENTS.md` ([`references/packaging.md`](references/packaging.md) §6).
 
 ## Composition contract
 
