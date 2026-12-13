@@ -5,7 +5,7 @@
 
 [English](README.md)
 
-一个把选题做成解说视频的 agent skill：**脚本 → Azure TTS（SSML）→ Remotion → 1080p/4K MP4**。仓库只包含一个 skill：`video-podcast-maker-lite`。
+一个把选题做成解说视频的 agent skill：**脚本 → Azure TTS（SSML）→ Remotion → 1080p/4K MP4**。仓库包含主流程 skill `video-podcast-maker-lite`，以及可选的画面环节 `video-director`：用按字幕锚定的镜头表，替代 lite 的“每节一张幻灯片”。
 
 **适用于：** [Claude Code](https://claude.ai/code) · [Codex](https://openai.com/index/introducing-codex/) · [Pi](https://github.com/earendil-works/pi-coding-agent)，以及任何支持 SKILL.md 的编程 agent
 
@@ -53,6 +53,13 @@ skills/video-podcast-maker-lite/
 │   ├── packaging.md         # 选题角度、开场钩子、标题、封面、数据复盘
 │   └── bgm.md               # 可选背景音乐
 └── scripts/tts.py           # Azure SSML TTS
+skills/video-director/       # 可选：用镜头表替代 lite 的 Step 3
+├── SKILL.md                 # 镜头语法、D1-D6 流程、排版规则
+├── references/
+│   ├── styles.md            # 每期的风格简报（示例，不是菜单）
+│   └── shot-types.md        # 11 种镜头类型及做法
+├── scripts/shots.py         # 镜头表检查，字幕短语 -> 帧
+└── templates/               # director.tsx（ShotTrack、Camera、MediaShot）、shot_stills.mjs
 images/                      # 流程图（.drawio 源文件 + 内嵌 XML 的 PNG）
 tests/                       # tts.py 与文档的 pytest
 ```

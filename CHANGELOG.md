@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased (video-director 0.2.0)
+
+New optional skill `skills/video-director`. It replaces only lite's Step 3 (compose visuals): one composed screen per section becomes a list of 2-6 s shots anchored to subtitle cues, cut together in Remotion. Script, TTS, Studio gate and render stay in lite. Piloted on one full 3m52s episode (36 shots).
+
+### Added
+
+- `SKILL.md`: the shot grammar (ten rules), workflow D1 style brief, D2 `shots.json`, D3 shot-list review gate, D4 media, D5 compose, D6 audit, and layout rules from the pilot (subtitle band, no wraps, glyph coverage, no half-empty frame past 3 s, world sizing, call-backs).
+- `scripts/shots.py`: checks the rules (shots per section, dwell time, slide flips, type variety, diagram share, hook shot, camera moves that land before the cut) and resolves cue phrases to frames, interpolating inside a cue; writes `shots.frames.json`. `--plan` skips the media check, `--sections` cuts a pilot.
+- `templates/director.tsx`: `ShotTrack`, `beat()`, a virtual `Camera` (linear pan, geometric zoom, per-move `ease`) and `MediaShot`.
+- `templates/shot_stills.mjs`: per-shot audit stills from `shots.frames.json`, filtered by fraction and shot id.
+- `references/styles.md`: a per-episode style brief that must differ from the previous episode on two axes; the examples are not presets.
+- `references/shot-types.md`: recipes for terminal (vhs), web (Playwright), footage, generated clips, Blender, Manim, still-motion, canvas, diagram, type and chapter shots.
+- `tests/test_director_shots.py`: 13 tests for `shots.py`.
+
 ## Unreleased (lite 1.4.0)
 
 ### Added

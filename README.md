@@ -5,7 +5,7 @@
 
 [中文](README_CN.md)
 
-An agent skill that turns a topic into a narrated explainer video: **script → Azure TTS (SSML) → Remotion → 1080p/4K MP4**. It ships as one skill, `video-podcast-maker-lite`.
+An agent skill that turns a topic into a narrated explainer video: **script → Azure TTS (SSML) → Remotion → 1080p/4K MP4**. It ships the pipeline skill `video-podcast-maker-lite` and an optional visual stage, `video-director`, which replaces lite's one-slide-per-section composition with a cue-anchored shot list.
 
 **Works with:** [Claude Code](https://claude.ai/code) · [Codex](https://openai.com/index/introducing-codex/) · [Pi](https://github.com/earendil-works/pi-coding-agent) — any coding agent that supports SKILL.md
 
@@ -53,6 +53,13 @@ skills/video-podcast-maker-lite/
 │   ├── packaging.md         # angle, hook, title, cover, review loop
 │   └── bgm.md               # optional background music
 └── scripts/tts.py           # Azure SSML TTS
+skills/video-director/       # optional: replaces lite Step 3 with a shot list
+├── SKILL.md                 # shot grammar, D1-D6 workflow, layout rules
+├── references/
+│   ├── styles.md            # per-episode style brief (examples, not a menu)
+│   └── shot-types.md        # 11 shot types and how to make each
+├── scripts/shots.py         # shot-list checks, cue phrase -> frames
+└── templates/               # director.tsx (ShotTrack, Camera, MediaShot), shot_stills.mjs
 images/                      # pipeline diagram (.drawio source + PNG with embedded XML)
 tests/                       # pytest for tts.py and the skill docs
 ```
