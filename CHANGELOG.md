@@ -12,13 +12,17 @@ New optional skill `skills/video-director`. It replaces only lite's Step 3 (comp
 - `templates/shot_stills.mjs`: per-shot audit stills from `shots.frames.json`, filtered by fraction and shot id.
 - `references/styles.md`: a per-episode style brief that must differ from the previous episode on two axes; the examples are not presets.
 - `references/shot-types.md`: recipes for terminal (vhs), web (Playwright), footage, generated clips, Blender, Manim, still-motion, canvas, diagram, type and chapter shots.
-- `tests/test_director_shots.py`: 13 tests for `shots.py`.
+- `shots.py --plan` lists the style briefs of the three most recent sibling episodes and rejects a brief that reuses one's name or palette.
+- `shot_stills.mjs` audits by default the middle of each shot, the frame each camera move lands and the last frame before the cut.
+- Cover: built from the episode's style brief.
+- `tests/test_director_shots.py`: 14 tests for `shots.py`.
 
 ## Unreleased (lite 1.4.0)
 
 ### Added
 
 - `references/packaging.md`: angle, hook, pacing, title, cover and post-publish review rules. Based on 200 YouTube search results on the same topics, the opening transcripts of 9 high-view videos (five hook moves), their speech rate (250–300 Chinese chars/min vs 214 here) and a side-by-side of their covers with this pipeline's last 12.
+- SKILL.md: a `# show:` line per section in Step 1 (what the screen can show; a section with nothing to show is shortened or rewritten), and a director mode: Step 3 hands off to `video-director`, whose per-shot audit replaces Step 4.
 - SKILL.md: an `# angle:` line and a hook-first hero in Step 1, three title candidates and a phone-size cover check in Step 7, and an After publishing review loop (`## 数据复盘` in `publish_info.md`).
 
 ## Unreleased (lite 1.3.0)

@@ -2,8 +2,10 @@
 // Copy into the project's scripts/ once; it resolves the repo root as scripts/..
 // and needs a trimmed entry src/remotion/*-entry.tsx that registers <CompId>.
 //
-// Usage: node scripts/shot_stills.mjs <video_dir> <CompId> [ats] [ids]
-//   ats  comma list of fractions of each shot's length (default "0.5,0.92")
+// Usage: node scripts/shot_stills.mjs <video_dir> <CompId> [ats|-] [ids]
+//   ats  comma list of fractions of each shot's length; "-" or omitted means the
+//        default set: the middle, the frame each camera move lands, and the last
+//        frame before the cut (where a late pull-back or a missing element shows)
 //   ids  comma list of shot ids to render (default: all)
 // Stills go to <video_dir>/stills/shot-<id>-<frame>.png. Prints STILLS_DONE.
 // Same bundling as section_stills.mjs: the trimmed entry registering <CompId>,
@@ -22,7 +24,17 @@ if (!videoArg || !compId) {
 }
 const PUBLIC = path.resolve(ROOT, videoArg);
 const OUT = path.join(PUBLIC, "stills");
-const ats = (atsArg && atsArg !== "-" ? atsArg : "0.5,0.92").split(",").map(Number);
+const ats = atsArg && atsArg !== "-" ? atsArg.split(",").map(Number) : null;
+const DEFAULT_EASE = 24; // same default as Camera in director.tsx and shots.py
+
+// Shot-local frames to audit for one shot.
+const framesFor = (s) => {
+  const last = s.durationInFrames - 1;
+  const local = ats
+    ? ats.map((a) => Math.floor(s.durationInFrames * a))
+    : [Math.floor(s.durationInFrames / 2), ...(s.moves ?? []).map((m) => m.frame + (m.ease ?? DEFAULT_EASE)), last];
+  return [...new Set(local.map((f) => Math.min(Math.max(f, 0), last)))].sort((a, b) => a - b);
+};
 const ids = idsArg ? new Set(idsArg.split(",")) : null;
 
 const srcDir = path.join(ROOT, "src/remotion");
@@ -42,8 +54,8 @@ const composition = await selectComposition({ serveUrl, id: compId, inputProps: 
 
 for (const s of plan.shots) {
   if (ids && !ids.has(s.id)) continue;
-  for (const at of ats) {
-    const frame = s.from + Math.floor(s.durationInFrames * at);
+  for (const local of framesFor(s)) {
+    const frame = s.from + local;
     const output = path.join(OUT, `shot-${s.id}-${frame}.png`);
     await renderStill({ composition, serveUrl, frame, output, inputProps: {}, publicDir: PUBLIC, scale: 0.5, timeoutInMilliseconds: 300000 });
     console.log(`STILL ${s.id} ${frame} ${path.relative(ROOT, output)}`);

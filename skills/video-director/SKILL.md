@@ -57,11 +57,11 @@ lite Step 5-7 (Studio gate, render, delivery)
 
 ## D1: Style brief
 
-Design the episode's look from its topic, following [`references/styles.md`](references/styles.md): palette, faces, motion, one signature device, and how it differs from the previous episode (on at least two axes). Write it as the `style` object at the top of `shots.json`. The examples there are starting points, not a menu.
+Design the episode's look from its topic, following [`references/styles.md`](references/styles.md): palette, faces, motion, one signature device, and how it differs from the previous episode (on at least two axes). Write it as the `style` object at the top of `shots.json`. The examples there are starting points, not a menu. `shots.py --plan` prints the briefs of the three most recent sibling episodes (their `shots.json`) to design against, and rejects a brief that reuses one's name or palette.
 
 ## D2: Shot list
 
-Write `videos/<name>/shots.json`. Read `podcast.txt` and `cues.json` side by side and give each idea the source that shows it best (see [`references/shot-types.md`](references/shot-types.md)): a command is a terminal capture, not a drawing of a terminal; a product is its footage or its page, not a box with its name; a mechanism is an animation or a canvas the camera walks through.
+Write `videos/<name>/shots.json`. Start from the script's `# show:` lines (lite Step 1), which name what each section can show; read `podcast.txt` and `cues.json` side by side and give each idea the source that shows it best (see [`references/shot-types.md`](references/shot-types.md)): a command is a terminal capture, not a drawing of a terminal; a product is its footage or its page, not a box with its name; a mechanism is an animation or a canvas the camera walks through.
 
 ```json
 {
@@ -148,10 +148,12 @@ Lite's composition contract still holds, with two changes: item 3 (TransitionSer
 ## D6: Audit
 
 1. `python3 "${SKILL_DIR}/scripts/shots.py" videos/<name>`: the full check, media files included; it writes `shots.frames.json`, which the component reads. Re-run it after every TTS or shot-list change.
-2. **Stills per shot**, not per section: `node scripts/shot_stills.mjs videos/<name> <CompId>` renders the middle and 0.92 of every shot at half scale to `videos/<name>/stills/shot-<id>-<frame>.png`; pass fractions and ids to redo a few (`... "0.3,0.7" r2,c3`). Look at every one: soft zooms, crops that cut the subject, text over busy media, elements that never appear, and the layout rules in D5 (subtitle band, wraps, missing glyphs, empty halves). For a shot with moves, add a still just after each move's frame to see the framing in motion.
+2. **Stills per shot**, not per section: `node scripts/shot_stills.mjs videos/<name> <CompId>` renders, at half scale to `videos/<name>/stills/shot-<id>-<frame>.png`, the middle of every shot, the frame each camera move lands, and the last frame before the cut. The last frame is where a late pull-back or an element that never appears shows. To redo a few shots, pass fractions (or `-` for the default set) and ids: `... - r2,c3`. Look at every one: soft zooms, crops that cut the subject, text over busy media, elements that never appear, and the layout rules in D5 (subtitle band, wraps, missing glyphs, empty halves).
 3. **Rhythm sheet**: render a quarter-scale preview in the background (`npx remotion render ... --scale=0.25 videos/<name>/preview.mp4 --public-dir videos/<name>/`, through the project's entry if it has one), then `ffmpeg -i preview.mp4 -vf "fps=0.5,scale=480:-1,tile=6x5" videos/<name>/stills/sheet_%02d.png`. One tile every 2 s, one sheet per minute. Three near-identical tiles in a row is a dead stretch: add a beat, a move or a cut.
 
 Then hand back to lite **Step 5** (Studio gate). The Studio gate and the render confirmation are unchanged.
+
+**Cover** (lite Step 7): build it from the style brief, with the episode's palette, display face and signature device, so the cover promises the video the viewer gets. The project's cover rules (one large subject, at most 8 characters, contrast, the 320 px check) still apply; a cover in the channel's old template over a shot-based episode promises a different video.
 
 ## Iterating
 

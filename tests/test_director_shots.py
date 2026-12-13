@@ -156,3 +156,21 @@ def test_move_ease_is_kept_and_validated():
     doc["shots"][2]["moves"][0]["ease"] = 0
     _, errors = shots_mod.build(doc, TIMING, CUES)
     assert any("ease must be a positive frame count" in e for e in errors)
+
+
+def test_recent_styles_and_clashes(tmp_path):
+    for i, name in enumerate(["ep-a", "ep-b"]):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "shots.json").write_text(json.dumps({"style": {**STYLE, "name": name}}), encoding="utf-8")
+        os.utime(d / "shots.json", (1000 + i, 1000 + i))
+    here = tmp_path / "new"
+    here.mkdir()
+    recent = shots_mod.recent_styles(here)
+    assert [n for n, _ in recent] == ["ep-b", "ep-a"]
+    clashes = shots_mod.style_clashes({**STYLE, "name": "ep-a"}, recent)
+    assert any("same name 'ep-a'" in e for e in clashes)
+    assert sum("same palette" in e for e in clashes) == 2
+    fresh = {**STYLE, "name": "new", "palette": {"bg": "#111"}}
+    assert shots_mod.style_clashes(fresh, recent) == []
+    assert "ep-b: ep-b" in shots_mod.style_lines(recent)

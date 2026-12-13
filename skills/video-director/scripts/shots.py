@@ -7,7 +7,8 @@ Usage:
   python3 shots.py videos/<name>          # rules + media files, then write shots.frames.json
 
 Reads shots.json, timing.json and cues.json from the video dir. Prints the shot
-table, lists every violation, and exits 1 if there is any.
+table, lists every violation, and exits 1 if there is any. --plan also prints the
+style briefs of the most recent sibling episodes, which the new brief must differ from.
 """
 import argparse
 import json
@@ -173,6 +174,46 @@ def build(doc, timing, cues, video_dir=None):
     return resolved, errors
 
 
+def recent_styles(video_dir, n=3):
+    """Style briefs of the n most recently changed sibling episodes: [(dir name, style)]."""
+    here = video_dir.resolve()
+    found = []
+    for path in here.parent.glob("*/shots.json"):
+        if path.parent.resolve() == here:   # also skips a symlink to this episode
+            continue
+        try:
+            style = json.loads(path.read_text(encoding="utf-8")).get("style")
+        except (OSError, ValueError):
+            continue
+        if isinstance(style, dict):
+            found.append((path.stat().st_mtime, path.parent.name, style))
+    return [(name, style) for _, name, style in sorted(found, reverse=True)[:n]]
+
+
+def style_clashes(style, recent):
+    """A brief that copies a recent one by name or by palette is not a new design."""
+    errors = []
+    if not isinstance(style, dict):
+        return errors
+    for name, other in recent:
+        if style.get("name") and style.get("name") == other.get("name"):
+            errors.append(f"style: same name '{style['name']}' as {name}; design a new brief")
+        if style.get("palette") and style.get("palette") == other.get("palette"):
+            errors.append(f"style: same palette as {name}; differ on at least two axes")
+    return errors
+
+
+def style_lines(recent):
+    rows = ["recent style briefs (the new one must differ on at least two axes):"]
+    for name, st in recent:
+        rows.append(f"  {name}: {st.get('name', '?')}")
+        for key in ("palette", "type", "motion", "signature"):
+            if st.get(key):
+                val = st[key] if isinstance(st[key], str) else json.dumps(st[key], ensure_ascii=False)
+                rows.append(f"    {key}: {val}")
+    return "\n".join(rows)
+
+
 def only_sections(timing, names):
     """Cut timing to consecutive sections; total_frames becomes the end of the last one."""
     idx = [i for i, s in enumerate(timing["sections"]) if s["name"] in names]
@@ -202,6 +243,11 @@ def main(argv=None):
     if args.sections:
         timing = only_sections(timing, args.sections.split(","))
     shots, errors = build(doc, timing, cues, None if args.plan else d)
+    if args.plan:   # the brief is designed and reviewed here; D6 re-checks keep it
+        recent = recent_styles(d)
+        errors += style_clashes(doc.get("style"), recent)
+        if recent:
+            print(style_lines(recent))
     if shots:
         print(table(shots, timing["fps"]))
     for e in errors:
